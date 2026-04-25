@@ -1,55 +1,15 @@
-// 应用入口文件
+// 应用入口文件 - 只创建应用实例，不自动挂载
+// 挂载逻辑在 index.html 中所有组件加载完成后执行
 
 const { createApp, ref, reactive, computed, onMounted, watch } = Vue;
 
-// 创建应用实例
-const app = createApp({
-    setup() {
-        const currentRoute = ref('/');
-        const components = {};
-
-        // 注册全局组件
-        const registerComponent = (name, component) => {
-            components[name] = component;
-            app.component(name, component);
-        };
-
-        // 路由解析
-        const resolveRoute = () => {
-            const hash = window.location.hash.slice(1) || '/';
-            currentRoute.value = hash;
-        };
-
-        // 监听路由变化
-        window.addEventListener('hashchange', resolveRoute);
-        resolveRoute();
-
-        // 动态获取当前组件
-        const currentComponent = computed(() => {
-            const route = routes.find(r => r.path === currentRoute.value);
-            return route ? route.component : 'Dashboard';
-        });
-
-        return {
-            currentRoute,
-            currentComponent
-        };
-    },
-    template: `
-        <div class="app-container">
-            <Sidebar />
-            <div class="main-content">
-                <Navbar />
-                <div class="page-content">
-                    <component :is="currentComponent" />
-                </div>
-            </div>
-        </div>
-    `
-});
-
-// 全局方法
-app.config.globalProperties.$store = Store;
+// 将 Vue API 暴露到全局，让组件文件可以使用
+window.Vue = Vue;
+window.ref = ref;
+window.reactive = reactive;
+window.computed = computed;
+window.onMounted = onMounted;
+window.watch = watch;
 
 // 全局工具方法
 const utils = {
@@ -116,9 +76,9 @@ const utils = {
 
     showToast(message, type = 'success') {
         const toastDiv = document.createElement('div');
-        toastDiv.className = `position-fixed top-20 end-20 z-index-3000`;
+        toastDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999;';
         toastDiv.innerHTML = `
-            <div class="toast show" role="alert">
+            <div class="toast show" role="alert" style="min-width: 250px;">
                 <div class="toast-header">
                     <i class="bi ${type === 'success' ? 'bi-check-circle text-success' : 'bi-x-circle text-danger'} me-2"></i>
                     <strong class="me-auto">提示</strong>
@@ -129,9 +89,6 @@ const utils = {
                 </div>
             </div>
         `;
-        toastDiv.style.top = '20px';
-        toastDiv.style.right = '20px';
-        toastDiv.style.zIndex = '9999';
         document.body.appendChild(toastDiv);
 
         setTimeout(() => {
@@ -140,13 +97,54 @@ const utils = {
     }
 };
 
-app.config.globalProperties.$utils = utils;
+// 暴露到全局
 window.utils = utils;
 
-// 等待DOM加载完成后挂载应用
-document.addEventListener('DOMContentLoaded', () => {
-    // 确保所有组件都已注册
-    setTimeout(() => {
-        app.mount('#app');
-    }, 100);
+// 创建应用实例
+const app = createApp({
+    setup() {
+        const currentRoute = ref(window.location.hash.slice(1) || '/');
+
+        // 路由解析
+        const resolveRoute = () => {
+            const hash = window.location.hash.slice(1) || '/';
+            currentRoute.value = hash;
+        };
+
+        // 监听路由变化
+        window.addEventListener('hashchange', resolveRoute);
+
+        // 动态获取当前组件 - 使用 window.routes
+        const currentComponent = computed(() => {
+            if (!window.routes) return 'Dashboard';
+            const route = window.routes.find(r => r.path === currentRoute.value);
+            return route ? route.component : 'Dashboard';
+        });
+
+        return {
+            currentRoute,
+            currentComponent
+        };
+    },
+    template: `
+        <div class="app-container">
+            <Sidebar />
+            <div class="main-content">
+                <Navbar />
+                <div class="page-content">
+                    <component :is="currentComponent" />
+                </div>
+            </div>
+        </div>
+    `
 });
+
+// 全局方法 - 使用 window.Store
+app.config.globalProperties.$store = window.Store;
+app.config.globalProperties.$utils = utils;
+
+// 暴露 app 到全局，让组件文件可以使用 app.component()
+window.app = app;
+
+console.log('✅ 应用实例已创建，Vue API 已暴露到全局');
+console.log('📦 等待组件注册完成后挂载...');

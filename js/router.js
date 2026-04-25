@@ -1,4 +1,4 @@
-// 路由配置
+// 路由配置 - 定义路由和组件的映射关系
 
 const routes = [
     {
@@ -63,24 +63,32 @@ const routes = [
     }
 ];
 
-// 创建路由实例
-const router = VueRouter.createRouter({
-    history: VueRouter.createWebHashHistory(),
-    routes: routes.map(route => ({
-        ...route,
-        component: null  // 组件将在应用中动态解析
-    }))
-});
+// 路由导航守卫 - 设置页面标题
+const setupRouteGuard = () => {
+    const originalHashChange = window.addEventListener.bind(window);
+    
+    window.addEventListener('hashchange', () => {
+        const hash = window.location.hash.slice(1) || '/';
+        const route = routes.find(r => r.path === hash);
+        if (route && route.meta && route.meta.title) {
+            document.title = route.meta.title + ' - OA办公系统';
+        } else {
+            document.title = 'OA办公系统';
+        }
+    });
 
-// 路由导航守卫
-router.beforeEach((to, from, next) => {
-    // 设置页面标题
-    if (to.meta && to.meta.title) {
-        document.title = to.meta.title + ' - OA办公系统';
+    // 初始化页面标题
+    const initialHash = window.location.hash.slice(1) || '/';
+    const initialRoute = routes.find(r => r.path === initialHash);
+    if (initialRoute && initialRoute.meta && initialRoute.meta.title) {
+        document.title = initialRoute.meta.title + ' - OA办公系统';
     }
-    next();
-});
+};
+
+// 立即执行
+setupRouteGuard();
 
 // 将 routes 暴露到全局
 window.routes = routes;
-window.router = router;
+
+console.log('路由配置已加载');

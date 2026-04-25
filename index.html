@@ -10,8 +10,6 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <!-- Vue 3 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <!-- Vue Router -->
-    <script src="https://unpkg.com/vue-router@4/dist/vue-router.global.js"></script>
     <!-- 自定义样式 -->
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -39,5 +37,24 @@
     <script src="js/components/system/SystemManage.js"></script>
     <script src="js/components/personal/PersonalInfo.js"></script>
     <script src="js/components/personal/BaseSettings.js"></script>
+
+    <!-- 初始化应用 - 所有组件加载完成后执行 -->
+    <script>
+        // 等待所有组件注册完成后挂载应用
+        (function initApp() {
+            // 检查必要的全局变量是否已就绪
+            if (window.app && window.routes && window.Store) {
+                window.app.mount('#app');
+                console.log('✅ OA系统已成功启动！');
+                console.log('📋 路由配置:', window.routes);
+            } else {
+                console.warn('⏳ 等待依赖加载完成...');
+                console.log('  - app:', !!window.app);
+                console.log('  - routes:', !!window.routes);
+                console.log('  - Store:', !!window.Store);
+                setTimeout(initApp, 50);
+            }
+        })();
+    </script>
 </body>
 </html>
